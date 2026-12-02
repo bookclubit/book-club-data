@@ -1,11 +1,14 @@
 {
-  "id": "live-2026-11-27-pristupaem-k-izucheniyu",
+  "id": "live-2026-12-05-pristupaem-k-izucheniyu",
   "type": "live-talk",
   "title": "Приступаем к изучению",
-  "date": "2026-11-27",
-  "time": "18:00",
+  "date": "2026-12-05",
+  "time": "12:00",
   "timezone": "Europe/Moscow",
-  "streams": {},
+  "streams": {
+    "youtube": "https://www.youtube.com/watch?v=56oyOqRKVM0",
+    "vk": "https://vkvideo.ru/live-226486590_456239267"
+  },
   "talks": [],
   "program": [
     {
@@ -25,5 +28,6 @@
     "introduction-to-algorithms-2-2",
     "introduction-to-algorithms-2-3"
   ],
-  "stream": 122
+  "stream": 122,
+  "call_url": "https://meet.google.com/boz-xyig-fid"
 }
