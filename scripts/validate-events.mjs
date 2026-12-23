@@ -11,7 +11,8 @@
  * Запуск: node scripts/validate-events.mjs [--strict]
  * Ошибки (код 1): битые ссылки, тема в двух эфирах одной главы, повтор темы
  * внутри встречи, расхождение program с плоскими полями, дубль номера стрима
- * у эфиров с докладами.
+ * у эфиров с докладами, дубль id встречи. Известный архивный повтор с записями в обоих
+ * эфирах допускается только для явно перечисленной пары событий.
  * Замечания (код 0): глава поделена, а темы не расписаны; номер стрима занят
  * ещё и обсуждением главы. С `--strict` замечания тоже роняют проверку.
  */
@@ -62,6 +63,17 @@ for (const kind of ["closed-chapters", "live-talks"]) {
   for (const name of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
     events.push({ file: `events/${kind}/${name}`, ...read(join(dir, name)) });
   }
+}
+
+// id — стабильный ключ регистрации и напоминаний, а не имя файла.
+const eventsById = new Map();
+for (const event of events) {
+  if (eventsById.has(event.id))
+    fail(
+      event.file,
+      `id встречи ${event.id} уже занят: ${eventsById.get(event.id)}`,
+    );
+  else eventsById.set(event.id, event.file);
 }
 
 /** Программа блоками; у старых встреч книга и глава лежат прямо в событии. */
@@ -139,6 +151,32 @@ for (const event of events) {
         fail(event.file, `запись для темы ${id}, которой нет в программе`);
 }
 
+// Известный архивный повтор: у темы есть ссылки на записи в обоих эфирах.
+// Не удаляем исторические материалы, но любой новый повтор остаётся ошибкой.
+function isKnownArchivedRepeat(key, topicId, events) {
+  const knownIds = [
+    "live-2024-09-20-prilozhenie-a-dalneyshee-izuchenie",
+    "live-2026-03-06-prilozhenie-a-dolgi",
+  ];
+  return (
+    key ===
+      "you-don-t-know-js-up-and-going/05-prilozhenie-a-dalneyshee-izuchenie" &&
+    topicId === "you-don-t-know-js-up-and-going-5-1" &&
+    events.length === knownIds.length &&
+    knownIds.every((id) =>
+      events.some(
+        (event) =>
+          event.id === id &&
+          event.finished === true &&
+          Boolean(
+            event.recordings?.[topicId]?.youtube ||
+            event.recordings?.[topicId]?.vk,
+          ),
+      ),
+    )
+  );
+}
+
 // ---------- глава, поделённая между эфирами ----------
 for (const [key, list] of byChapter) {
   if (list.length < 2) continue;
@@ -153,13 +191,13 @@ for (const [key, list] of byChapter) {
   for (const { event, ids } of list)
     for (const id of ids) {
       if (!owners.has(id)) owners.set(id, []);
-      owners.get(id).push(event.stream ?? event.file);
+      owners.get(id).push(event);
     }
-  for (const [id, streams] of owners)
-    if (streams.length > 1)
+  for (const [id, events] of owners)
+    if (events.length > 1 && !isKnownArchivedRepeat(key, id, events))
       fail(
         `глава ${key}`,
-        `тема ${id} записана сразу в эфиры ${streams.join(" и ")}`,
+        `тема ${id} записана сразу в эфиры ${events.map((event) => event.stream ?? event.file).join(" и ")}`,
       );
 }
 
